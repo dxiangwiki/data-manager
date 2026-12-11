@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据信息管理系统</title>
+<style>
+  :root{
+    --bg:#f4f6fb;
+    --card:#ffffff;
+    --ink:#1f2937;
+    --ink-2:#6b7280;
+    --line:#e5e7eb;
+    --brand:#4f6ef7;
+    --brand-2:#3b57d9;
+    --danger:#ef4444;
+    --ok:#10b981;
+    --warn:#f59e0b;
+    --shadow:0 6px 24px rgba(31,41,55,.08);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:var(--bg);color:var(--ink);min-height:100vh;
+  }
+  /* ===== 顶部导航 ===== */
+  header{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(120deg,var(--brand),var(--brand-2));
+    color:#fff;box-shadow:var(--shadow);
+  }
+  .nav-inner{
+    max-width:1180px;margin:0 auto;padding:16px 24px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .nav-inner .title{display:flex;align-items:center;gap:12px}
+  .nav-inner .logo{
+    width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.18);
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+  }
+  .nav-inner h1{font-size:18px;font-weight:700;letter-spacing:.5px}
+  .nav-inner .sub{font-size:12px;opacity:.85;margin-top:2px}
+  .nav-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .nav-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .nav-stats .chip{
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+    padding:6px 12px;border-radius:999px;font-size:13px;
+  }
+  .nav-stats .chip b{font-weight:700}
+
+  /* 模式切换 */
+  .mode-switch{
+    display:flex;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    border-radius:999px;padding:3px;gap:3px;
+  }
+  .mode-switch button{
+    border:none;background:transparent;color:#fff;opacity:.8;font-size:13px;font-weight:600;
+    padding:7px 16px;border-radius:999px;cursor:pointer;transition:all .15s;
+  }
+  .mode-switch button.active{background:#fff;color:var(--brand);opacity:1}
+  .mode-switch button:not(.active):hover{opacity:1}
+
+  /* ===== 布局 ===== */
+  .wrap{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:360px 1fr;gap:24px}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px;border:1px solid var(--line);
+  }
+  .card h2{font-size:15px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand)}
+
+  /* ===== 表单 ===== */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px;font-weight:500}
+  .field label .req{color:var(--danger)}
+  .field input,.field select,.field textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;color:var(--ink);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s;
+    font-family:inherit;
+  }
+  .field textarea{resize:vertical;min-height:72px}
+  .field input:focus,.field select:focus,.field textarea:focus{
+    border-color:var(--brand);box-shadow:0 0 0 3px rgba(79,110,247,.15);
+  }
+  .form-actions{display:flex;gap:10px;margin-top:8px}
+  .btn{
+    border:none;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:600;
+    cursor:pointer;transition:opacity .15s,transform .05s;display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--brand);color:#fff;flex:1}
+  .btn-primary:hover{background:var(--brand-2)}
+  .btn-ghost{background:#f1f4fb;color:var(--ink-2)}
+  .btn-ghost:hover{background:#e6ebf8}
+  .btn-danger-soft{background:#fef2f2;color:var(--danger)}
+  .tip{font-size:12px;color:var(--ink-2);line-height:1.6;margin-top:10px}
+  .alert{font-size:13px;padding:10px 12px;border-radius:10px;margin-top:12px;display:none}
+  .alert.err{display:block;background:#fef2f2;color:var(--danger)}
+  .alert.ok{display:block;background:#ecfdf5;color:var(--ok)}
+
+  /* ===== 工具栏 ===== */
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .toolbar .search{flex:1;min-width:180px}
+  .toolbar input[type=text]{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;outline:none;
+  }
+  .toolbar input[type=text]:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(79,110,247,.15)}
+  .count-text{font-size:13px;color:var(--ink-2);white-space:nowrap}
+
+  /* ===== 表格 ===== */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  thead th{
+    text-align:left;font-size:12px;color:var(--ink-2);font-weight:600;
+    padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  tbody td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tbody tr:hover{background:#f8faff}
+  .name{font-weight:600;color:var(--ink)}
+  .desc{color:var(--ink-2);font-size:13px;margin-top:4px;line-height:1.5}
+  .value-cell{
+    font-family:"SFMono-Regular",Consolas,Monaco,monospace;font-size:13px;
+    background:#f6f8fc;border:1px solid var(--line);border-radius:8px;padding:6px 10px;
+    max-width:320px;word-break:break-all;white-space:pre-wrap;
+  }
+  body[data-mode=simple] .value-cell{font-family:inherit}
+  .type-tag{
+    display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;
+    padding:4px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .t-string{background:#eff6ff;color:#2563eb}
+  .t-number{background:#f0fdf4;color:#16a34a}
+  .t-boolean{background:#faf5ff;color:#9333ea}
+  .t-json{background:#fff7ed;color:#ea580c}
+  .t-date{background:#fdf2f8;color:#db2777}
+  .row-actions{display:flex;gap:6px;white-space:nowrap}
+  .icon-btn{
+    border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;
+    font-size:12px;cursor:pointer;color:var(--ink-2);transition:all .15s;
+  }
+  .icon-btn:hover{border-color:var(--brand);color:var(--brand)}
+  .icon-btn.del:hover{border-color:var(--danger);color:var(--danger)}
+
+  .empty{padding:50px 20px;text-align:center;color:var(--ink-2)}
+  .empty .big{font-size:40px;margin-bottom:10px}
+</style>
+</head>
+<body data-mode="pro">
+
+<header>
+  <div class="nav-inner">
+    <div class="title">
+      <div class="logo">🗂️</div>
+      <div>
+        <h1>数据信息管理系统</h1>
+        <div class="sub">纯前端 · 数据存储于浏览器本地，刷新不丢失</div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="mode-switch" role="tablist">
+        <button type="button" id="btnSimple" data-mode="simple">😊 普通版</button>
+        <button type="button" id="btnPro" data-mode="pro">⚙️ 专业版</button>
+      </div>
+      <div class="nav-stats">
+        <div class="chip">条目 <b id="navTotal">0</b></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== 左侧：录入 / 编辑表单 ===== -->
+  <section class="card">
+    <h2><span class="dot"></span><span id="formTitle">新增数据</span></h2>
+    <form id="dataForm">
+      <div class="field">
+        <label id="labelName">数据名称（键名）<span class="req">*</span></label>
+        <input type="text" id="fName" placeholder="" required>
+      </div>
+      <div class="field">
+        <label id="labelDesc">用途说明（是干什么的）</label>
+        <textarea id="fDesc" placeholder=""></textarea>
+      </div>
+      <div class="field">
+        <label id="labelType">数据类型<span class="req">*</span></label>
+        <select id="fType"></select>
+      </div>
+      <div class="field">
+        <label id="labelValue">值<span class="req">*</span></label>
+        <textarea id="fValue" placeholder="" required></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submitBtn">＋ 保存数据</button>
+        <button type="button" class="btn btn-ghost" id="cancelBtn" style="display:none">取消编辑</button>
+      </div>
+      <div class="alert" id="formAlert"></div>
+      <div class="tip" id="formTip"></div>
+    </form>
+  </section>
+
+  <!-- ===== 右侧：数据列表 ===== -->
+  <section class="card">
+    <h2><span class="dot"></span><span id="listTitle">已存储的数据</span></h2>
+    <div class="toolbar">
+      <div class="search">
+        <input type="text" id="searchInput" placeholder="按名称或说明搜索…">
+      </div>
+      <div class="count-text" id="countText">共 0 条</div>
+      <button class="btn btn-ghost" id="exportBtn">⬇ <span id="exportLabel">导出 JSON</span></button>
+      <button class="btn btn-danger-soft" id="clearBtn">清空全部</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th id="thName">数据名称 / 用途</th>
+            <th id="thType">类型</th>
+            <th id="thValue">值</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty" id="emptyBox" style="display:none">
+        <div class="big">📭</div>
+        <div id="emptyText">暂无数据，在左侧填写表单保存第一条记录吧</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ================= 存储层 ================= */
+const STORE_KEY = "dm_records_v1";
+const MODE_KEY  = "dm_mode_v1";
+
+// 类型定义：普通版可见类型由 proOnly 标记控制
+const typeDefs = [
+  {key:"string",  label:"文本 String",   simpleLabel:"文字",     cls:"t-string"},
+  {key:"number",  label:"数字 Number",   simpleLabel:"数字",     cls:"t-number"},
+  {key:"boolean", label:"布尔 Boolean",  simpleLabel:"是 / 否",  cls:"t-boolean"},
+  {key:"json",    label:"JSON 对象/数组",simpleLabel:"自定义",   cls:"t-json", proOnly:true},
+  {key:"date",    label:"日期 Date",     simpleLabel:"日期",     cls:"t-date"}
+];
+
+function loadRecords(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function saveRecords(list){ localStorage.setItem(STORE_KEY, JSON.stringify(list)); }
+
+let records = loadRecords();
+let editingId = null;
+let mode = localStorage.getItem(MODE_KEY) === "simple" ? "simple" : "pro";
+
+/* ================= 文案（按模式） ================= */
+const copy = {
+  simple: {
+    labelName: "数据名称（怎么称呼它）*",
+    labelDesc: "补充说明（记的是什么）",
+    labelType: "类型",
+    labelValue: "内容 *",
+    placeholderName: "例如：家里的WiFi名称",
+    placeholderDesc: "简单写一下这条记录用来干嘛",
+    placeholderValue: "例如：MyHome-WiFi",
+    formTip: "数据只保存在当前手机 / 电脑的浏览器里，关掉页面再打开还在；清除浏览器缓存后会丢失。",
+    thName: "名称 / 说明",
+    thType: "类型",
+    thValue: "内容",
+    exportLabel: "导出备份",
+    emptyText: "还没有记录，在左侧填写第一条吧"
+  },
+  pro: {
+    labelName: "数据名称（键名）*",
+    labelDesc: "用途说明（是干什么的）",
+    labelType: "数据类型 *",
+    labelValue: "值 *",
+    placeholderName: "例如：userTheme",
+    placeholderDesc: "说明这条数据记录什么、用于什么场景",
+    placeholderValue: "例如：dark  /  128  /  true  /  {\"name\":\"张三\"}  /  2026-12-11",
+    formTip: "数据仅保存在当前浏览器本地（localStorage）。JSON 类型的值会做格式校验；清除浏览器缓存或换设备后不可恢复。",
+    thName: "数据名称 / 用途",
+    thType: "类型",
+    thValue: "值",
+    exportLabel: "导出 JSON",
+    emptyText: "暂无数据，在左侧填写表单保存第一条记录吧"
+  }
+};
+
+function typeDef(key){ return typeDefs.find(t => t.key === key) || typeDefs[0]; }
+
+/* ================= 校验 ================= */
+function validate(type, value){
+  const v = value.trim();
+  if(type === "number"){
+    if(v === "" || isNaN(Number(v))) return "数字类型的值必须是合法数字";
+  }
+  if(type === "boolean"){
+    if(v !== "true" && v !== "false") return "布尔类型的值只能是 true 或 false";
+  }
+  if(type === "json"){
+    try{ JSON.parse(v); }catch(e){ return "JSON 格式不正确：" + e.message; }
+  }
+  if(type === "date"){
+    if(v && isNaN(new Date(v).getTime())) return "日期格式不正确";
+  }
+  return null;
+}
+
+/* ================= 渲染 ================= */
+const $ = id => document.getElementById(id);
+const tableBody = $("tableBody");
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+/* 类型下拉选项（按模式过滤） */
+function renderTypeOptions(activeKey){
+  const sel = $("fType");
+  sel.innerHTML = "";
+  typeDefs.forEach(t => {
+    if(mode === "simple" && t.proOnly) return;
+    const opt = document.createElement("option");
+    opt.value = t.key;
+    opt.textContent = mode === "simple" ? t.simpleLabel : t.label;
+    sel.appendChild(opt);
+  });
+  if(![...sel.options].some(o => o.value === activeKey)){
+    sel.value = "string";
+  }else{
+    sel.value = activeKey;
+  }
+}
+
+function applyCopy(){
+  const c = copy[mode];
+  document.body.dataset.mode = mode;
+  $("labelName").innerHTML = c.labelName;
+  $("labelDesc").textContent = c.labelDesc;
+  $("labelType").textContent = c.labelType;
+  $("labelValue").innerHTML = c.labelValue;
+  $("fName").placeholder = c.placeholderName;
+  $("fDesc").placeholder = c.placeholderDesc;
+  $("fValue").placeholder = c.placeholderValue;
+  $("formTip").textContent = c.formTip;
+  $("thName").textContent = c.thName;
+  $("thType").textContent = c.thType;
+  $("thValue").textContent = c.thValue;
+  $("exportLabel").textContent = c.exportLabel;
+  $("emptyText").textContent = c.emptyText;
+  $("btnSimple").classList.toggle("active", mode === "simple");
+  $("btnPro").classList.toggle("active", mode === "pro");
+}
+
+function render(){
+  const keyword = $("searchInput").value.trim().toLowerCase();
+  const filtered = records.filter(r =>
+    !keyword ||
+    r.name.toLowerCase().includes(keyword) ||
+    (r.desc || "").toLowerCase().includes(keyword)
+  );
+
+  tableBody.innerHTML = "";
+  $("emptyBox").style.display = filtered.length ? "none" : "block";
+
+  filtered.forEach(r => {
+    const def = typeDef(r.type);
+    const tagLabel = mode === "simple" ? def.simpleLabel : def.label;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>
+        <div class="name">${escapeHtml(r.name)}</div>
+        ${r.desc ? `<div class="desc">${escapeHtml(r.desc)}</div>` : ""}
+      </td>
+      <td><span class="type-tag ${def.cls}">${escapeHtml(tagLabel)}</span></td>
+      <td><div class="value-cell">${escapeHtml(r.value)}</div></td>
+      <td>
+        <div class="row-actions">
+          <button class="icon-btn" data-act="edit" data-id="${r.id}">编辑</button>
+          <button class="icon-btn del" data-act="del" data-id="${r.id}">删除</button>
+        </div>
+      </td>`;
+    tableBody.appendChild(tr);
+  });
+
+  $("navTotal").textContent = records.length;
+  $("countText").textContent = `共 ${filtered.length} 条`;
+}
+
+/* ================= 表单逻辑 ================= */
+$("dataForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("fName").value.trim();
+  const desc = $("fDesc").value.trim();
+  const type = $("fType").value;
+  const value = $("fValue").value.trim();
+  const alertBox = $("formAlert");
+  alertBox.className = "alert";
+
+  if(!name || !value){
+    alertBox.classList.add("err");
+    alertBox.textContent = mode === "simple" ? "请填写名称和内容" : "请填写数据名称和值";
+    return;
+  }
+  const err = validate(type, value);
+  if(err){
+    alertBox.classList.add("err");
+    alertBox.textContent = err;
+    return;
+  }
+
+  const dup = records.find(r => r.name === name && r.id !== editingId);
+  if(dup){
+    alertBox.classList.add("err");
+    alertBox.textContent = "已存在同名记录，请更换名称";
+    return;
+  }
+
+  if(editingId){
+    const idx = records.findIndex(r => r.id === editingId);
+    if(idx > -1){
+      records[idx] = { ...records[idx], name, desc, type, value, updatedAt: Date.now() };
+    }
+    alertBox.classList.add("ok");
+    alertBox.textContent = "修改已保存";
+  }else{
+    records.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      name, desc, type, value,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    });
+    alertBox.classList.add("ok");
+    alertBox.textContent = mode === "simple" ? "已保存到本地" : "数据已保存到 localStorage";
+  }
+
+  saveRecords(records);
+  resetForm();
+  render();
+});
+
+$("cancelBtn").addEventListener("click", resetForm);
+
+function resetForm(){
+  $("dataForm").reset();
+  editingId = null;
+  $("formTitle").textContent = mode === "simple" ? "新增记录" : "新增数据";
+  $("submitBtn").textContent = mode === "simple" ? "＋ 保存记录" : "＋ 保存数据";
+  $("cancelBtn").style.display = "none";
+  $("formAlert").className = "alert";
+  renderTypeOptions("string");
+}
+
+tableBody.addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const rec = records.find(r => r.id === id);
+  if(!rec) return;
+
+  if(btn.dataset.act === "edit"){
+    editingId = id;
+    $("fName").value = rec.name;
+    $("fDesc").value = rec.desc || "";
+    $("fValue").value = rec.value;
+    renderTypeOptions(rec.type);
+    $("formTitle").textContent = mode === "simple" ? "编辑记录" : "编辑数据";
+    $("submitBtn").textContent = "✓ 保存修改";
+    $("cancelBtn").style.display = "inline-flex";
+    $("formAlert").className = "alert";
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  if(btn.dataset.act === "del"){
+    if(confirm(`确定删除「${rec.name}」吗？此操作不可恢复。`)){
+      records = records.filter(r => r.id !== id);
+      saveRecords(records);
+      if(editingId === id) resetForm();
+      render();
+    }
+  }
+});
+
+$("searchInput").addEventListener("input", render);
+
+$("clearBtn").addEventListener("click", () => {
+  if(records.length === 0) return;
+  if(confirm(`确定清空全部 ${records.length} 条记录吗？此操作不可恢复。`)){
+    records = [];
+    saveRecords(records);
+    resetForm();
+    render();
+  }
+});
+
+$("exportBtn").addEventListener("click", () => {
+  if(records.length === 0){ alert("暂无数据可导出"); return; }
+  const blob = new Blob([JSON.stringify(records, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `数据备份_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* ================= 模式切换 ================= */
+function switchMode(next){
+  if(next === mode) return;
+  mode = next;
+  localStorage.setItem(MODE_KEY, mode);
+  renderTypeOptions($("fType").value);
+  applyCopy();
+  resetForm();
+  render();
+}
+$("btnSimple").addEventListener("click", () => switchMode("simple"));
+$("btnPro").addEventListener("click", () => switchMode("pro"));
+
+/* 初始化 */
+applyCopy();
+renderTypeOptions("string");
+resetForm();
+render();
+</script>
+</body>
+</html>
